@@ -1,0 +1,149 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Athlete OS</title>
+<meta name="claude:search" content="Личный спортивный дневник на русском: тренировки с таймером отдыха, питание и КБЖУ, вес, восстановление, калькуляторы и резервная копия. Тёмный и светлый интерфейс для телефона.">
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9ecef;--card:#fff;--ink:#15202b;--mut:#5d6b78;--a:#1e6fd9;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root.d{--bg:#12181f;--card:#1d2630;--ink:#edf1f5;--mut:#98a6b3;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,sans-serif}
+main{max-width:520px;margin:auto;padding:14px 14px 100px}h1,h2,.big{font-family:Unbounded,sans-serif}h1{font-size:22px}h2{font-size:15px;margin:0 0 8px}
+section{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px}.big{font-size:38px;font-weight:800;color:var(--a)}small{color:var(--mut)}
+input,select,textarea,button{font:inherit;color:inherit;width:100%;min-height:46px;border-radius:10px;border:1px solid var(--mut);background:transparent;padding:8px 10px;margin:4px 0}
+button{background:var(--a);border:0;color:#fff;font-weight:600}button.s{background:transparent;color:var(--a);border:1px solid var(--a)}
+.r{display:flex;gap:8px}.r>*{flex:1;min-width:0}.li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #8884;padding:6px 0}.li button{width:auto;min-height:36px;margin:0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}nav button{background:none;color:var(--mut);font-size:12px;padding:4px}nav button.on{color:var(--a)}
+details summary{padding:8px 0;font-weight:600}progress{width:100%;accent-color:var(--a)}
+</style></head><body><main id="m"></main><nav id="n"></nav>
+<script>
+const EX=[
+['Жим лёжа','Грудь','Передняя дельта, трицепс','Сведи лопатки, упрись ногами. Опусти к низу груди, жми вверх и чуть назад.','Локти в стороны на 90°, отрыв таза'],
+['Жим гантелей на наклонной','Грудь','Передняя дельта, трицепс','Скамья 30°. Опускай по бокам груди, жми вверх.','Слишком крутая скамья'],
+['Жим стоя','Плечи','Трицепс, пресс','Напряги пресс и ягодицы, веди штангу близко к лицу.','Прогиб в пояснице'],
+['Махи в стороны','Плечи','Трапеции','Локоть чуть согнут, поднимай до уровня плеч.','Раскачка корпусом'],
+['Обратные разведения','Плечи','Ромбовидные','В наклоне разводи руки через локти.','Сведение лопаток вместо работы дельт'],
+['Подтягивания','Спина','Бицепс','Начни с опускания лопаток, тяни локти к рёбрам.','Рывки, неполная амплитуда'],
+['Тяга штанги в наклоне','Спина','Бицепс, задняя дельта','Спина нейтральна, тяни к животу.','Округление спины'],
+['Горизонтальная тяга блока','Спина','Бицепс','Тяни к поясу, в конце сведи лопатки.','Сильное раскачивание'],
+['Шраги','Трапеции','Предплечья','Плечи строго вверх, пауза.','Вращение плечами'],
+['Подъём штанги на бицепс','Руки','Предплечья','Локти у корпуса, опускай подконтрольно.','Читинг спиной'],
+['Французский жим','Руки','Трицепс','Локти неподвижны, сгибай только в локтях.','Локти разъезжаются'],
+['Отжимания на брусьях','Руки','Грудь, трицепс','Опускайся до комфортной глубины в плечах.','Провал слишком глубоко через боль'],
+['Приседания','Ноги','Ягодицы, разгибатели спины','Колени по направлению носков, пятки на полу.','Колени внутрь'],
+['Становая тяга','Ноги','Спина, трапеции','Гриф над серединой стопы, спина нейтральна, толкай пол.','Округлая поясница'],
+['Румынская тяга','Ноги','Ягодицы, бицепс бедра','Таз назад, колени чуть согнуты.','Приседание вместо наклона'],
+['Жим ногами','Ноги','Ягодицы','Не отрывай таз от спинки.','Жёсткое выпрямление коленей'],
+['Подъёмы на носки','Ноги','Икроножные','Полное растяжение внизу, пауза вверху.','Пружинящие повторы'],
+['Скручивания на блоке','Пресс','Косые','Скручивай позвоночник, таз на месте.','Тяга руками']];
+const $=i=>document.getElementById(i),num=i=>parseFloat(String($(i).value).replace(',','.'))||0;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const day=(d=new Date)=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let S={p:{age:22,h:183,w:107,fat:28,act:1.5,def:20,ok:0},sets:[],food:[],foods:[],weights:[],water:{},rec:{},dark:1,acc:'#1e6fd9'},db,tab=0,end=0,sw=0,ac,lock;
+const open=()=>new Promise(r=>{try{const q=indexedDB.open('aos',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>r(q.result);q.onerror=()=>r()}catch(e){r()}});
+function save(){try{db?db.transaction('k','readwrite').objectStore('k').put(S,'s').onerror=fail:localStorage.aos=JSON.stringify(S)}catch(e){fail()}}
+const fail=()=>alertBox('Не сохранилось. Сделай резервную копию.');
+function alertBox(t){$('msg')?.remove();document.body.insertAdjacentHTML('beforeend',`<section id="msg" style="position:fixed;left:14px;right:14px;bottom:80px;border:2px solid var(--a)">${t}</section>`);setTimeout(()=>$('msg')?.remove(),3000)}
+const orm=(w,r)=>r==1?w:w*(1+r/30);
+function norm(){const p=S.p,bmr=10*p.w+6.25*p.h-5*p.age+5,k=Math.round(bmr*p.act*(1-p.def/100)),b=Math.round(p.w*1.8),f=Math.round(p.w*.8);return{bmr,k,b,f,u:Math.max(0,Math.round((k-b*4-f*9)/4))}}
+const eaten=()=>S.food.filter(x=>x.d==day()).reduce((a,x)=>({k:a.k+x.k,b:a.b+x.b,f:a.f+x.f,u:a.u+x.u}),{k:0,b:0,f:0,u:0});
+const sec=(t,h)=>`<section><h2>${t}</h2>${h}</section>`;
+const inp=(id,l,v='',t='text')=>`<label><small>${l}</small><input id="${id}" type="${t}" ${t=='text'?'inputmode="decimal"':''} value="${v}"></label>`;
+const btn=(t,f,c='')=>`<button class="${c}" onclick="${f}">${t}</button>`;
+function chart(a){if(a.length<2)return'<small>График появится после двух записей в разные дни.</small>';const v=a.map(x=>x.v),l=Math.min(...v),h=Math.max(...v)-l||1;return`<svg viewBox="0 0 300 80" width="100%"><polyline fill="none" stroke="var(--a)" stroke-width="3" points="${v.map((y,i)=>5+i*290/(v.length-1)+','+(73-(y-l)/h*66)).join(' ')}"/></svg><small>${a[0].d}: ${v[0]} → ${a.at(-1).d}: ${v.at(-1)}</small>`}
+function ready(){const r=S.rec[day()];if(!r)return'Не заполнено';const s=Math.round(Math.min(r.sl/8,1)*40+(5-r.fa)*7.5+(5-r.so)*7.5);return s+' из 100 (прикидка, не медицина)'}
+const V=[
+()=>{const n=norm(),e=eaten(),p=S.p,last=S.sets.at(-1),gap=last?Math.round((new Date(day())-new Date(last.d))/864e5):null;
+return'<h1>Штаб</h1>'+(p.ok?'':sec('Подтверди вес',`<small>Последний известный: 107 кг</small>${inp('cw','Сейчас, кг',p.w)}${btn('Подтвердить',"addW('cw')")}`))
++sec('Калории сегодня',`<div class="big">${Math.round(n.k-e.k)}</div><small>осталось из ${n.k}</small><progress max="${n.k}" value="${e.k}"></progress>Б ${Math.round(e.b)}/${n.b} · Ж ${Math.round(e.f)}/${n.f} · У ${Math.round(e.u)}/${n.u}`)
++sec('Тренировка',`${gap==null?'Записей нет':gap==0?'Сегодня уже пахал':gap==1?'По графику «через день» сегодня отдых':'Пора в зал'}<br><small>Готовность: ${ready()}</small>${btn('Начать тренировку','go(1)')}`)
++coach()+sec('Вес и вода',`<div class="big">${p.w} кг</div>${chart(S.weights)}${inp('nw','Новый вес, кг')}${btn('Записать вес',"addW('nw')",'s')}<p>Вода: ${S.water[day()]||0} мл</p><div class="r">${btn('+250 мл','water(250)')}${btn('−250','water(-250)','s')}</div>`)},
+()=>{const t=S.sets.filter(x=>x.d==day()),names=[...new Set(S.sets.map(x=>x.n))];
+return'<h1>Тренировка</h1>'+progView()+sec('Подход',`<select id="ex" onchange="S.cur=this.value;save();render()">${EX.map(e=>`<option ${S.cur==e[0]?'selected':''}>${e[0]}</option>`).join('')}</select><small>${prev()}</small><div class="r">${inp('kg','Вес, кг',S.kg||'')}${inp('rp','Повторы',S.rp||'')}</div>${btn('Подход сделан','addSet()')}`)
++sec('Отдых и секундомер',`<div class="big" id="tm">0:00</div><div class="r">${[60,120,180].map(s=>btn(s/60+' мин',`rest(${s})`)).join('')}</div><div class="r">${btn('Секундомер','stopw()','s')}${btn('Стоп','end=sw=0;tick()','s')}</div>`)
++sec('Сегодня: тоннаж '+t.reduce((a,x)=>a+x.w*x.r,0)+' кг',t.map(x=>`<div class="li"><span>${x.n}<br><small>${x.w} кг × ${x.r}</small></span>${btn('Убрать',`del('sets',${x.id})`,'s')}</div>`).join('')||'<small>Пока пусто. Железо само себя не поднимет.</small>')
++sec('Рекорды (расчётный 1ПМ, Эпли)',names.map(n=>`<div class="li"><span>${n}</span><b>${Math.round(Math.max(...S.sets.filter(x=>x.n==n).map(x=>orm(x.w,x.r))))} кг</b></div>`).join('')||'<small>Появятся после подходов.</small>')+'<small>Старое: жим 110×1, становая 180×3. Это история, а не рабочие веса.</small>'},
+()=>'<h1>Мышцы</h1>'+atlas()+[...new Set(EX.map(e=>e[1]))].map(g=>sec(g,EX.filter(e=>e[1]==g).map(e=>`<details><summary>${e[0]}</summary><small>Помогают: ${e[2]}</small><p>${e[3]}</p><p><small>Косяки: ${e[4]}</small></p></details>`).join(''))).join(''),
+()=>{const e=eaten();return'<h1>Питание</h1>'+sec('Добавить еду',`${S.foods.length?`<select onchange="pick(this.value)"><option value="">Из моих продуктов</option>${S.foods.map((f,i)=>`<option value="${i}">${esc(f.n)}</option>`).join('')}</select>`:''}<input id="fn" placeholder="Название"><small>На 100 г, с упаковки</small><div class="r">${inp('fk','Ккал')}${inp('fb','Белки')}</div><div class="r">${inp('ff','Жиры')}${inp('fu','Углеводы')}</div>${inp('fg','Сколько съел, г')}<select id="meal"><option>Завтрак<option>Обед<option>Ужин<option>Перекус</select>${btn('Добавить','addFood()')}`)
++sec(`Сегодня: ${Math.round(e.k)} ккал`,S.food.filter(x=>x.d==day()).map(x=>`<div class="li"><span>${x.m}: ${esc(x.n)}<br><small>${x.g} г, ${Math.round(x.k)} ккал</small></span>${btn('Убрать',`del('food',${x.id})`,'s')}</div>`).join('')||'<small>Ничего не записано.</small>')},
+()=>{const p=S.p,n=norm(),r=S.rec[day()]||{},lean=p.w*(1-p.fat/100);return'<h1>Профиль</h1>'
++sec('Данные',`<div class="r">${inp('age','Возраст',p.age)}${inp('h','Рост, см',p.h)}</div><div class="r">${inp('fat','Жир, %',p.fat)}${inp('def','Дефицит, %',p.def)}</div><small>Активность</small><select id="act">${[[1.2,'Сижу'],[1.375,'Лёгкая'],[1.5,'Средняя'],[1.725,'Высокая']].map(a=>`<option value="${a[0]}" ${p.act==a[0]?'selected':''}>${a[1]}</option>`).join('')}</select>${btn('Сохранить','prof()')}`)
++measView()+sec('Расчёты',`ИМТ: ${(p.w/(p.h/100)**2).toFixed(1)} <small>(вес/рост², мышцы не различает)</small><br>Базовый обмен: ${Math.round(n.bmr)} ккал <small>(Миффлин)</small><br>Расход: ${Math.round(n.bmr*p.act)} ккал<br>Сухая масса: ${lean.toFixed(1)} кг<br><small>Белок 1,8 г/кг, жиры 0,8 г/кг, остальное углеводы.</small><div class="r">${inp('cw1','Вес, кг')}${inp('cr','Повторы')}</div>${btn('Посчитать 1ПМ','calc()','s')}<div id="out"></div>`)
++sec('Восстановление сегодня',`${inp('sl','Сон, часов',r.sl||'')}<div class="r">${inp('fa','Усталость 1–5',r.fa||'')}${inp('so','Крепатура 1–5',r.so||'')}</div>${btn('Записать','recov()')}`)
++sec('Вид',`${btn(S.dark?'Светлая тема':'Тёмная тема','S.dark=!S.dark;apply()','s')}<input type="color" value="${S.acc}" onchange="S.acc=this.value;apply()">`)
++sec('Резервная копия',`<small>Скопируй текст и спрячь в Заметки. Для восстановления вставь обратно.</small><textarea id="bk" rows="4"></textarea><div class="r">${btn('Копия','backup()')}${btn('CSV подходов','csv()','s')}</div>${btn('Восстановить','restore()','s')}`)}];
+const PR={'Плечи, спина, руки, грудь (верх/низ)':['Верх А|0.4.8,6.4.8,2.3.8,3.4.15,9.3.10,10.3.12','Низ А|12.3.8,14.3.10,16.4.12,17.3.12,8.3.12','Верх Б|5.4.8,1.4.10,7.3.10,4.4.15,11.3.10,9.3.12','Низ Б|13.3.5,15.3.12,16.4.15,17.3.15,3.4.15'],'Всё тело А/Б':['А|12.3.8,0.3.8,6.3.10,3.3.15,9.3.12','Б|14.3.8,2.3.8,5.3.8,1.3.10,10.3.12'],'Жим/тяга/ноги':['Жим|0.4.8,2.3.8,1.3.10,3.4.15,10.3.12','Тяга|5.4.8,6.3.10,4.3.15,8.3.12,9.3.10','Ноги|12.4.8,14.3.10,15.3.12,16.4.12,17.3.12']};
+function usePr(i){if(S.prog&&!confirm2())return;const n=Object.keys(PR)[i];S.prog={days:n?PR[n].map(s=>{const[d,l]=s.split('|');return{n:d,ex:l.split(',').map(x=>{const[e,a,b]=x.split('.').map(Number);return[EX[e][0],a,b]})}}):[{n:'День 1',ex:[]}]};S.di=0;save();render()}
+let armed=0;function confirm2(){if(Date.now()-armed<3000)return true;armed=Date.now();alertBox('Текущая программа сотрётся. Нажми ещё раз, если уверен');return false}
+function hint(x){const a=S.sets.filter(s=>s.n==x[0]&&s.d!=day()),d=a.at(-1)?.d;if(!d)return'вес бери с запасом 2–3 повтора';const l=a.filter(s=>s.d==d),w=Math.max(...l.map(s=>s.w));return l.filter(s=>s.w==w&&s.r>=x[2]).length>=x[1]?'закрыл все подходы, пробуй '+(w+2.5)+' кг':'держи '+w+' кг, добей повторы'}
+function progView(){const list=sec('Выбрать программу',[...Object.keys(PR),'Своя с нуля'].map((n,i)=>btn(n,`usePr(${i})`,'s')).join(''));if(!S.prog)return list;const d=S.prog.days,i=S.di||0,c=d[i];return sec('Программа',`<div class="r">${d.map((x,j)=>btn(esc(x.n),`S.di=${j};save();render()`,i==j?'':'s')).join('')}</div>`+c.ex.map((x,j)=>`<div class="li"><span onclick="take(${j})">${esc(x[0])} ${x[1]}×${x[2]}<br><small>${esc(hint(x))}</small></span><span class="r">${btn('↑',`up(${j})`,'s')}${btn('✕',`rm(${j})`,'s')}</span></div>`).join('')+`<details><summary>Добавить или поменять</summary><select id="pe">${EX.map(e=>`<option>${e[0]}</option>`).join('')}</select><div class="r">${inp('ps','Подходы',3)}${inp('pp','Повторы',10)}</div>${btn('Добавить в день','addEx()')}${btn('Новый день','addDay()','s')}</details>`)+`<details><summary>Сменить программу</summary>${list}</details>`}
+const day_=()=>S.prog.days[S.di||0];
+function take(j){const x=day_().ex[j];S.cur=x[0];S.rp=x[2];S.kg='';save();render();$('ex').scrollIntoView()}
+function up(j){const a=day_().ex;if(j)[a[j-1],a[j]]=[a[j],a[j-1]];save();render()}
+function rm(j){day_().ex.splice(j,1);save();render()}
+function addEx(){const s=Math.round(num('ps')),r=Math.round(num('pp'));if(s<1||r<1)return alertBox('Подходы и повторы от 1');day_().ex.push([$('pe').value,s,r]);save();render()}
+function addDay(){S.prog.days.push({n:'День '+(S.prog.days.length+1),ex:[]});S.di=S.prog.days.length-1;save();render()}
+// название | вид (0 спереди, 1 сзади) | эллипсы левой половины | функция | крепление | основные упр. | вспомогательные
+const MU=[
+['Грудь',0,'83,82,16,11','Сводит руку к центру, жмёт вперёд','Ключица и грудина → плечевая кость',[0,1],[11]],
+['Передняя дельта',0,'62,76,9,11','Поднимает руку вперёд','Ключица → плечевая кость',[2],[0,1]],
+['Средняя дельта',0,'54,80,5,12','Отводит руку в сторону','Акромион лопатки → плечевая кость',[3],[2]],
+['Бицепс',0,'54,110,8,17','Сгибает локоть, супинирует кисть','Лопатка → лучевая кость',[9],[5,6,7]],
+['Предплечья',0,'45,150,7,21','Хват и движения кисти','Низ плечевой кости → кисть',[],[8,9]],
+['Пресс',0,'93,124,7,27','Сгибает позвоночник, держит корпус','Лобковая кость → рёбра и грудина',[17],[2]],
+['Косые',0,'79,129,6,21','Повороты и наклоны корпуса','Нижние рёбра → таз и белая линия',[],[17]],
+['Квадрицепс',0,'82,208,14,41','Разгибает колено','Таз и бедро → через надколенник к голени',[12,15],[]],
+['Шея',0,'92,52,4,11','Наклоны и повороты головы','Грудина и ключица → за ухом',[],[]],
+['Трапеции',1,'89,72,12,19','Поднимает и сводит лопатки','Затылок и позвоночник → ключица и лопатка',[8],[3,6,13]],
+['Ромбовидные',1,'91,92,7,9','Сводят лопатки (под трапецией)','Позвоночник → край лопатки',[],[4,6,7]],
+['Задняя дельта',1,'59,80,9,11','Отводит руку назад','Ость лопатки → плечевая кость',[4],[6]],
+['Трицепс',1,'53,110,8,18','Разгибает локоть','Лопатка и плечевая кость → локтевой отросток',[10,11],[0,1,2]],
+['Широчайшие',1,'80,111,11,23','Тянет руку вниз и назад','Позвоночник и таз → плечевая кость',[5,6,7],[]],
+['Разгибатели спины',1,'95,134,4,24','Разгибают и удерживают спину','Крестец и таз → рёбра, позвонки, череп',[],[12,13,14]],
+['Ягодичные',1,'86,172,14,15','Разгибают бедро','Таз и крестец → бедренная кость',[14],[12,13,15]],
+['Бицепс бедра',1,'83,218,11,31','Сгибает колено, разгибает бедро','Седалищный бугор → голень',[14],[13]],
+['Икроножные',1,'82,280,10,21','Подъём на носки, помогает сгибать колено','Низ бедра → пятка (ахилл)',[16],[]],
+['Камбаловидная',1,'82,307,6,12','Подъём на носки, особенно сидя','Кости голени → пятка (ахилл)',[],[16]]];
+let mu=0;
+const els=(s,a)=>{const[x,y,w,h]=s.split(',').map(Number);return[x,200-x].map(c=>`<ellipse cx="${c}" cy="${y}" rx="${w}" ry="${h}" ${a}/>`).join('')};
+const week=ids=>{const from=day(new Date(Date.now()-6*864e5)),n=ids.map(i=>EX[i][0]);return S.sets.filter(x=>x.d>=from&&n.includes(x.n)).length};
+function atlas(){const m=MU[mu],names=a=>a.map(i=>EX[i][0]).join(', ')||'в базе пока нет';
+const fig=v=>`<svg viewBox="0 0 200 340" width="50%" role="img" aria-label="${v?'Вид сзади':'Вид спереди'}"><g fill="#8883"><circle cx="100" cy="27" r="19"/><path d="M88 43h24v16l38 12 13 30 2 30 9 46-12 3-16-46-12-37-7 37 3 24 5 55-10 46 2 62-18 2-4-68-5-39-5 39-4 68-18-2 2-62-10-46 5-55 3-24-7-37-12 37-16 46-12-3 9-46 2-30 13-30 38-12z"/></g>`+MU.map((x,i)=>x[1]==v?`<g onclick="mu=${i};render()">${els(x[2],`fill="${i==mu?'var(--a)':'#8887'}"`)}</g>`:'').join('')+'</svg>';
+return sec('Атлас (плоская схема)',`<div style="display:flex">${fig(0)}${fig(1)}</div><small>Слева спереди, справа сзади. Тыкай в мышцу или выбери:</small><select onchange="mu=+this.value;render()">${MU.map((x,i)=>`<option value="${i}" ${i==mu?'selected':''}>${x[0]}</option>`).join('')}</select>`)+sec(m[0],`${m[3]}<p><small>Крепление: ${m[4]}</small></p>Основные: ${names(m[5])}<br><small>Вспомогательные: ${names(m[6])}</small><p>Прямых подходов за 7 дней: <b>${week(m[5])}</b></p>`)}
+const MS=['Талия','Грудь','Плечи','Рука','Предплечье','Бедро','Голень'];
+function measView(){const a=S.meas||[],l=a.at(-1)||{v:[]},f=a[0]||{v:[]};return sec('Замеры, см',MS.map((n,i)=>inp('m'+i,n+(l.v[i]?': было '+l.v[i]+(a.length>1&&f.v[i]?', всего '+(l.v[i]-f.v[i]).toFixed(1):''):''))).join('')+btn('Записать замеры','addM()')+chart(a.filter(x=>x.v[0]).map(x=>({d:x.d,v:x.v[0]})))+'<br><small>График по талии</small>')}
+function addM(){const old=S.meas||[],prev=old.at(-1)?.v||[],got=MS.map((n,i)=>num('m'+i));if(!got.some(x=>x>0))return alertBox('Впиши хоть один замер');if(got.some(x=>x<0||x>250))return alertBox('Замеры от 0 до 250 см');S.meas=old.filter(x=>x.d!=day()).concat({d:day(),v:got.map((x,i)=>x||prev[i]||0)});save();render()}
+let ans='';
+function coach(){return sec('Тренер (правила и расчёты, не ИИ)',`<div class="r">${btn('Что сегодня?','ask(0)','s')}${btn('Объём за неделю','ask(1)','s')}</div><div class="r">${btn('Жим','ask(2)','s')}${btn('Вес тела','ask(3)','s')}</div><input id="q" placeholder="Например: сколько подходов на спину">${btn('Спросить','askText()')}<p>${ans}</p>`)}
+function ask(k){const last=S.sets.at(-1),gap=last?Math.round((new Date(day())-new Date(last.d))/864e5):9,r=S.rec[day()];
+if(k==0)ans=r&&(r.sl<6||r.fa>=4||r.so>=4)?'Восстановление хреновое: отдохни или сделай лёгкую с меньшим числом подходов.':gap<2?'По графику через день сегодня отдых.':'Пора тренироваться'+(S.prog?': бери следующий день своей программы.':'. Сначала выбери программу в «Зале».');
+if(k==1)ans='Прямые подходы за 7 дней:<br>'+MU.filter(x=>x[5].length).map(x=>x[0]+': '+week(x[5])).join('<br>')+'<br><small>Частый ориентир для роста: около 10+ в неделю на мышцу, с учётом восстановления.</small>';
+if(k==2){const a=S.sets.filter(x=>x.n==EX[0][0]),by={};a.forEach(x=>by[x.d]=Math.max(by[x.d]||0,orm(x.w,x.r)));const v=Object.values(by).map(Math.round),t=v.slice(-3);ans=v.length<3?'Мало данных: нужно хотя бы 3 тренировки с жимом.':(t[2]<=t[0]?'Расчётный максимум не растёт: ':'Жим растёт: ')+t.join(' → ')+' кг. Подходов на грудь за неделю: '+week([0,1])+'. Если стоит, проверь сон и еду, потом добавь 2–3 подхода.'}
+if(k==3){const w=S.weights.slice(-8);if(w.length<2)ans='Нужно хотя бы два взвешивания в разные дни.';else{const days=(new Date(w.at(-1).d)-new Date(w[0].d))/864e5,p=(w.at(-1).v-w[0].v)/days*7;ans=days<14?'Пока меньше двух недель данных, выводы делать рано.':'Изменение: '+p.toFixed(2)+' кг в неделю. '+(p<-1?'Слишком быстро, рискуешь мышцами: добавь еды.':p>-.2?'Жир почти не уходит: проверь, всё ли записываешь.':'Темп нормальный.')}}render()}
+function askText(){const q=$('q').value.toLowerCase();if(/жим/.test(q))ask(2);else if(/подход|объ[её]м|спин|груд|плеч|рук|отста/.test(q))ask(1);else if(/вес|жир|худе/.test(q))ask(3);else if(/сегодня|трениров/.test(q))ask(0);else{ans='Такое не пойму: я знаю только про тренировку сегодня, объём, жим и вес тела.';render()}}
+function render(){$('m').innerHTML=V[tab]();$('n').innerHTML=['Штаб','Зал','Мышцы','Еда','Профиль'].map((t,i)=>btn(t,`go(${i})`,i==tab?'on':'')).join('');tick()}
+function go(i){tab=i;render();scrollTo(0,0)}
+function apply(){const r=document.documentElement;r.classList.toggle('d',!!S.dark);r.style.setProperty('--a',S.acc);save();render()}
+function addW(i){const v=num(i);if(v<30||v>300)return alertBox('Вес от 30 до 300 кг');S.p.w=v;S.p.ok=1;S.weights=S.weights.filter(x=>x.d!=day()).concat({d:day(),v});save();render()}
+function water(v){S.water[day()]=Math.max(0,(S.water[day()]||0)+v);save();render()}
+function prev(){const a=S.sets.filter(x=>x.n==(S.cur||EX[0][0])&&x.d!=day()),d=a.at(-1)?.d;return d?'Прошлый раз: '+a.filter(x=>x.d==d).map(x=>x.w+'×'+x.r).join(', '):'Раньше не записывал'}
+function addSet(){const w=num('kg'),r=Math.round(num('rp'));if(r<1||w<0)return alertBox('Впиши вес и повторы');S.cur=$('ex').value;S.kg=w;S.rp=r;S.sets.push({id:Date.now(),d:day(),n:S.cur,w,r});save();render()}
+function del(k,id){S[k]=S[k].filter(x=>x.id!=id);save();render()}
+async function wake(){try{ac=ac||new AudioContext;ac.resume();lock=await navigator.wakeLock.request('screen')}catch(e){}}
+function rest(s){wake();sw=0;end=Date.now()+s*1e3;tick()}
+function stopw(){wake();end=0;sw=Date.now();tick()}
+function beep(){try{const o=ac.createOscillator();o.connect(ac.destination);o.start();o.stop(ac.currentTime+.6)}catch(e){}navigator.vibrate?.(500)}
+function tick(){let s=0;if(end){s=Math.ceil((end-Date.now())/1e3);if(s<=0){end=s=0;beep();alertBox('Отдых всё, за штангу')}}else if(sw)s=Math.floor((Date.now()-sw)/1e3);if($('tm'))$('tm').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function pick(i){const f=S.foods[i];if(f)for(const k of['n','k','b','f','u'])$('f'+k).value=f[k]}
+function addFood(){const n=$('fn').value.trim(),g=num('fg'),f={n,k:num('fk'),b:num('fb'),f:num('ff'),u:num('fu')};if(!n||g<=0||[f.k,f.b,f.f,f.u].some(x=>x<0))return alertBox('Нужны название и граммы, без минусов');S.foods=S.foods.filter(x=>x.n!=n).concat(f);const c=g/100;S.food.push({id:Date.now(),d:day(),m:$('meal').value,n,g,k:f.k*c,b:f.b*c,f:f.f*c,u:f.u*c});save();render()}
+function prof(){const a=num('age'),h=num('h'),f=num('fat'),d=num('def');if(a<14||a>90||h<120||h>230||f<3||f>60||d<0||d>25)return alertBox('Проверь цифры. Дефицит 0–25%');Object.assign(S.p,{age:a,h,fat:f,def:d,act:+$('act').value});save();render()}
+function calc(){const w=num('cw1'),r=num('cr');if(w<=0||r<1)return;const m=orm(w,r);$('out').innerHTML=`1ПМ ≈ <b>${m.toFixed(1)} кг</b><br>70%: ${Math.round(m*.7)}, 80%: ${Math.round(m*.8)}, 90%: ${Math.round(m*.9)}<br><small>Формула Эпли, после 10 повторов врёт сильнее.</small>`}
+function recov(){const sl=num('sl'),fa=num('fa'),so=num('so');if(sl<=0||sl>16||fa<1||fa>5||so<1||so>5)return alertBox('Сон до 16 ч, оценки 1–5');S.rec[day()]={sl,fa,so};save();alertBox('Готовность: '+ready())}
+function out(t){$('bk').value=t;navigator.clipboard?.writeText(t).then(()=>alertBox('Скопировано'),()=>alertBox('Выдели и скопируй вручную'))}
+const backup=()=>out(JSON.stringify(S));
+const csv=()=>out('дата;упражнение;вес;повторы\n'+S.sets.map(x=>[x.d,x.n,x.w,x.r].join(';')).join('\n'));
+function restore(){try{const d=JSON.parse($('bk').value);if(!d.p||!(d.p.w>0)||!['sets','food','foods','weights'].every(k=>Array.isArray(d[k]))||!d.water||!d.rec)throw 0;S=d;apply();alertBox('Восстановлено')}catch(e){alertBox('Копия битая, данные не тронуты')}}
+setInterval(tick,500);
+open().then(q=>{db=q;const done=v=>{if(v)S=v;apply()};if(db){const g=db.transaction('k').objectStore('k').get('s');g.onsuccess=()=>done(g.result)}else{let v;try{v=JSON.parse(localStorage.aos)}catch(e){}done(v)}});
+try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+</script></body></html>
